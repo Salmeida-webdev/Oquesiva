@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+const base=process.env.TEST_API_URL||'http://127.0.0.1:8788';
+async function request(path,body,token,method){
+ const r=await fetch(base+path,{method:method||(body?'POST':'GET'),headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ return {status:r.status,data:await r.json()};
+}
+const login=()=>request('/auth/login',{email:'owner@oquesiva.demo',password:'Oquesiva@Demo2026!'});
+const [a,b]=await Promise.all([login(),login()]);
+assert.equal(a.status,200);assert.equal(b.status,200);assert.notEqual(a.data.token.split('.')[0],b.data.token.split('.')[0]);
+const ba=await request('/bootstrap',null,a.data.token),bb=await request('/bootstrap',null,b.data.token);
+assert.equal(ba.status,200);assert.equal(bb.status,200);
+assert.equal((await request('/flows/'+ba.data.flows[0].id+'/run',{input:{}},b.data.token)).status,404);
+assert.equal((await request('/_init?demo=1',{},a.data.token)).status,404);
+assert.equal((await request('/_directory',{action:'lookup',email:'x'},a.data.token)).status,404);
+const run=await request('/flows/'+ba.data.flows[0].id+'/run',{input:{order_id:'QA-1'},key:'qa-1'},a.data.token);
+assert.equal(run.status,202);
+assert.equal((await request('/executions/'+run.data.id,null,b.data.token)).status,404);
+const suffix=crypto.randomUUID();
+const email='qa-'+suffix+'@example.test';
+const reg=await request('/auth/register',{email,name:'QA',company:'QA',password:'Local-test-password-123'});
+assert.equal(reg.status,201);
+const again=await request('/auth/login',{email,password:'Local-test-password-123'});
+assert.equal(again.status,200);assert.equal(again.data.user.org,reg.data.user.org);
+assert.equal((await request('/auth/register',{email,name:'QA',company:'QA',password:'Local-test-password-123'})).status,409);
+const member='member-'+suffix+'@example.test';
+assert.equal((await request('/users',{email:member,name:'QA member',role:'auditor',password:'Local-test-password-123'},a.data.token)).status,201);
+const ml=await request('/auth/login',{email:member,password:'Local-test-password-123'});
+assert.equal(ml.status,200);assert.equal(ml.data.token.split('.')[0],a.data.token.split('.')[0]);
+assert.equal((await request('/flows',{name:'Forbidden'},ml.data.token)).status,403);
+assert.equal((await request('/users',{email:member,name:'Duplicate',role:'auditor',password:'Local-test-password-123'},b.data.token)).status,409);
+await request('/auth/logout',{},a.data.token);
+assert.equal((await request('/bootstrap',null,a.data.token)).status,401);
+console.log('Worker SQLite isolado, cadastro, diretório, permissões e revogação validados.');
