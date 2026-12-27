@@ -11,7 +11,7 @@ const assert=require('node:assert/strict');
   await page.screenshot({path:'docs/revisao-landing-'+width+'.png'});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   await page.getByRole('button',{name:'Acessar painel'}).first().click();
-  await page.getByRole('heading',{name:'Selecione um perfil'}).waitFor();
+  await page.getByRole('heading',{name:'Entrar no painel'}).waitFor();
   assert.equal(await page.locator('.profile-option').count(),7);
   await page.getByRole('button',{name:/Operador/}).click();
   assert.equal(await page.getByLabel('E-mail',{exact:true}).inputValue(),'operator@oquesiva.demo');
