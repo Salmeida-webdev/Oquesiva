@@ -1,0 +1,17 @@
+name = "oquesiva-api"
+main = "server/worker.js"
+compatibility_date = "2026-12-01"
+[vars]
+ALLOWED_ORIGINS = "https://oquesiva.netlify.app"
+[[d1_databases]]
+binding = "DB"
+database_name = "oquesiva-production"
+database_id = "1eb4ffd3-37b7-4ba5-8d62-cee647b97e14"
+
+[[durable_objects.bindings]]
+name = "WORKSPACES"
+class_name = "Workspace"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Workspace"]
