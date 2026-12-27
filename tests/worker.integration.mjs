@@ -6,7 +6,7 @@ async function request(path,body,token,method){
 }
 const login=()=>request('/auth/login',{email:'owner@oquesiva.demo',password:'Oquesiva@Demo2026!'});
 const [a,b]=await Promise.all([login(),login()]);
-assert.equal(a.status,200);assert.equal(b.status,200);assert.notEqual(a.data.token.split('.')[0],b.data.token.split('.')[0]);
+assert.equal(a.status,200);assert.equal(b.status,200);assert.notEqual(a.data.token.split('.')[0],b.data.token.split('.')[0]);assert.notEqual(a.data.user.org,b.data.user.org);
 const ba=await request('/bootstrap',null,a.data.token),bb=await request('/bootstrap',null,b.data.token);
 assert.equal(ba.status,200);assert.equal(bb.status,200);
 assert.equal((await request('/flows/'+ba.data.flows[0].id+'/run',{input:{}},b.data.token)).status,404);
